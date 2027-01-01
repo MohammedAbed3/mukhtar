@@ -1,0 +1,32 @@
+node_modules/
+__pycache__/
+# yours: never committed
+/desk.config.json
+/PROJECTS.md
+/DECISIONS.md
+/app/data/
+/work/
+/brands/*
+!/brands/README.md
+/library/
+/tools/fonts/
+/tools/ffmpeg/
+/tools/browser/
+.env*
+*.log
+/.claude/settings.local.json
+/.claude/settings.json
+/.claude/worktrees/
+/.mcp.json
+/CLAUDE.local.md
+*.bak
+# skills downloaded by "npm run skills"
+/skills/*/*
+!/skills/social-designer/brand-post/
+!/skills/social-video/cursor-camera/
+!/skills/social-video/gemini-voice-director/
+!/skills/social-video/multi-version/
+!/skills/social-video/sound-design/
+/.claude/skills/*
+!/.claude/skills/manager-decisions/
+*.stackdump

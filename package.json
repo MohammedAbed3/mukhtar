@@ -1,0 +1,16 @@
+{
+  "name": "right-hand",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A local desk for Claude Code: a personal assistant, a team of ten agents, approvals, and a 3D office. Arabic interface.",
+  "author": "Mohammed Abed",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "setup": "node setup.mjs",
+    "start": "node app/server.mjs",
+    "skills": "node tools/get-skills.mjs",
+    "test": "node app/policy.test.mjs && node app/route.test.mjs && node tools/privacy.test.mjs"
+  }
+}
