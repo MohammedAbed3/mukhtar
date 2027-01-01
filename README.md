@@ -1,6 +1,8 @@
 <div align="center">
 
-# إيد اليمين · Right Hand
+# المختار · Mukhtar
+
+*The mukhtar is the village head everyone turns to, and he gets it done.*
 
 **A local desk for Claude Code: one assistant, a team of ten agents, and a page that asks you before anything important happens.**
 
@@ -12,7 +14,7 @@ Made in Palestine 🇵🇸 by [Mohammed Abed](https://github.com/MohammedAbed3)
 
 </div>
 
-You write what you want in plain words. The assistant does it, or gives it to the right member of the team: marketing, video, design, UX, legal, accounting, security, review. Finished work is checked by other agents before it reaches you. It all runs on your computer with your own Claude Code login, and needs no API key.
+You write what you want in plain words. The assistant, shown in the page as المختار, does it, or gives it to the right member of the team: marketing, video, design, UX, legal, accounting, security, review. Finished work is checked by other agents before it reaches you. It all runs on your computer with your own Claude Code login, and needs no API key.
 
 > The page is in Arabic (Levantine, right to left). The team answers in any language you choose at setup. An English page is a welcome contribution.
 
@@ -41,8 +43,8 @@ You write what you want in plain words. The assistant does it, or gives it to th
 - Only for video and sound: Python 3 with `numpy`, and [ffmpeg](https://ffmpeg.org). For exporting pictures: `Pillow` and Chrome or Edge.
 
 ```bash
-git clone https://github.com/MohammedAbed3/right-hand.git
-cd right-hand
+git clone https://github.com/MohammedAbed3/mukhtar.git
+cd mukhtar
 npm run setup
 npm start
 ```
@@ -59,7 +61,7 @@ python tools/sounds.py index    # measure them, so the video agent can choose
 
 **Or let Claude Code install it.** Paste this into Claude Code:
 
-> Clone https://github.com/MohammedAbed3/right-hand, read its README, ask me for my name, language and projects, run the setup with them, then start it.
+> Clone https://github.com/MohammedAbed3/mukhtar, read its README, ask me for my name, language and projects, run the setup with them, then start it.
 
 **Start with Windows:** press `Win + R`, type `shell:startup`, and put a shortcut to `app/start.vbs` in that folder.
 

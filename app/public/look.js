@@ -1,6 +1,6 @@
 // One look per team member, shared by the 3D office and the small portraits.
 export const LOOK = {
-  assistant: { name: 'المساعد', shirt: '#c81e45', skin: '#e0a67c', hair: '#2b1d1a', beard: true },
+  assistant: { name: 'المختار', shirt: '#c81e45', skin: '#e0a67c', hair: '#2b1d1a', beard: true },
   marketing: { name: 'الماركتينج', shirt: '#f08a24', skin: '#efbf98', scarf: '#f7c95c' },
   'social-designer': { name: 'مصمم السوشيال', shirt: '#e2558f', skin: '#d99a6c', hair: '#4a2c1e', beret: '#7b2f8f' },
   'social-video': { name: 'الفيديو', shirt: '#7a55d6', skin: '#e9b48c', hair: '#1f1a24', phones: true },

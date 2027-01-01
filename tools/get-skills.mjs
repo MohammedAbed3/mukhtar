@@ -4,7 +4,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const DESK = path.dirname(path.dirname(fileURLToPath(import.meta.url))), want = process.argv.slice(2);
 const list = JSON.parse(fs.readFileSync(path.join(DESK, 'skills', 'sources.json'), 'utf8')).filter(s => !want.length || want.includes(s.role) || want.includes(s.name));
-const headers = { 'User-Agent': 'right-hand-setup' }, trees = new Map(), MAX = 2e6;
+const headers = { 'User-Agent': 'mukhtar-setup' }, trees = new Map(), MAX = 2e6;
 async function get(url) {
   for (let i = 0; ; i++) try {
     const r = await fetch(url, { headers, signal: AbortSignal.timeout(60000) }); if (r.ok) return r;

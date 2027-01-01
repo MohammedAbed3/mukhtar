@@ -95,7 +95,7 @@ function renderBar() {
   renderRoute(); videoTools();
   $('text').placeholder = c.id && !c.own ? 'كمّل بنسخة من هالمحادثة…' : 'اكتب طلبك…';
 }
-const judging = id => { const b = document.querySelector(`.ask[data-id="${id}"]`); if (b && !b.querySelector('.judge')) b.prepend(el('p', { className: 'judge', textContent: 'ما رديت، فالمساعد بقيّمها هلقيت. بتقدر تجاوب قبله.' })); };
+const judging = id => { const b = document.querySelector(`.ask[data-id="${id}"]`); if (b && !b.querySelector('.judge')) b.prepend(el('p', { className: 'judge', textContent: 'ما رديت، فالمختار بقيّمها هلقيت. بتقدر تجاوب قبله.' })); };
 function renderAsks() {
   $('asks').replaceChildren(...S.chat.asks.map(a => {
     const answer = async b => { box.querySelectorAll('button').forEach(x => x.disabled = true); try { await api('/api/answer', { chat: S.chat.id, id: a.id, ...b }); } catch (e) { fail(e); } };
@@ -200,7 +200,7 @@ function card(p) {
   const choose = el('div', { className: 'choose', role: 'group', ariaLabel: `قرارك على ${base(p.name)}` }, ...CHOICES.map(([k, text, value, path]) => { const b = el('button', { type: 'button', className: k, onclick: () => decide(p, k, value, text) }, icon(path), text); b.setAttribute('aria-pressed', k === st); return b; }));
   const more = el('details', { className: 'more' }, el('summary', { textContent: 'التفاصيل' }), el('div', {}, el('p', { dir: 'auto', textContent: p.note }), d && el('p', { textContent: `قرارك (${d.date}): ${d.decision}. ${d.why}` }), identity(p), p.dir && el('p', { className: 'path', dir: 'ltr', textContent: p.dir + (p.branch ? `  (${p.branch})` : '') }),
     p.weeks?.some(Boolean) && el('table', {}, el('caption', { textContent: 'التعديلات كل أسبوع' }), ...p.weeks.map((v, i) => v && el('tr', {}, el('td', { textContent: weekRange(i, p.weeks.length) }), el('td', { textContent: times(v) }))).reverse())));
-  const links = el('div', { className: 'links' }, el('button', { type: 'button', textContent: 'اسأل المساعد عنه', onclick: () => { fresh(); $('text').value = `شو وضع مشروع ${base(p.name)}، وشو الخطوة الجاية فيه؟`; grow(); } }),
+  const links = el('div', { className: 'links' }, el('button', { type: 'button', textContent: 'اسأل المختار عنه', onclick: () => { fresh(); $('text').value = `شو وضع مشروع ${base(p.name)}، وشو الخطوة الجاية فيه؟`; grow(); } }),
     !p.missing && p.dir && el('a', { href: encodeURI('vscode://file/' + p.dir.replaceAll('\\', '/')), textContent: 'افتحه بـ VS Code' }));
   box.append(info, activity(p), el('div', { className: 'side' }, choose, links), more); return box;
 }
@@ -245,7 +245,7 @@ $('projects').addEventListener('scroll', () => { hideTip(); $('projects').classL
 $('helpBtn').onclick = () => $('help').showModal(); $('helpClose').onclick = () => $('help').close(); $('help').onclick = e => { if (e.target === $('help')) $('help').close(); };
 
 const fail = e => { $('error').hidden = !e; $('error').textContent = e ? e.message : ''; };
-async function state() { Object.assign(S, await api('/api/state')); if ($('who').options.length < 2) $('who').replaceChildren(new Option('المساعد', ''), ...S.team.map(a => new Option(nameOf(a.id), a.id))); renderSessions(); renderManager(); renderTeam(); renderBar(); if (!S.chat.msgs.length && S.chat.status === 'idle') renderLog(); }
+async function state() { Object.assign(S, await api('/api/state')); if ($('who').options.length < 2) $('who').replaceChildren(new Option('المختار', ''), ...S.team.map(a => new Option(nameOf(a.id), a.id))); renderSessions(); renderManager(); renderTeam(); renderBar(); if (!S.chat.msgs.length && S.chat.status === 'idle') renderLog(); }
 function tab(t) { for (const s of ['chat', 'projects', 'team']) $(s).hidden = s !== t; document.querySelectorAll('nav button').forEach(b => b.dataset.tab === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); if (t === 'projects') state().then(() => loadProjects()); t === 'team' ? showOffice() : office?.stop(); }
 let opening = 0;
 async function open(id) { const n = ++opening; tab('chat'); fail(); try { const c = await api('/api/chat?id=' + id); if (n !== opening) return; S.chat = c; history.replaceState(null, '', '#' + id); renderChat(); } catch (e) { fail(new Error(`ما قدرت أفتح المحادثة: ${e.message}`)); } }
@@ -289,7 +289,7 @@ function listen() {
     if (stick) toEnd();
   };
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) document.title = 'إيد اليمين'; });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) document.title = 'المختار'; });
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => tab(b.dataset.tab));
 $('new').onclick = () => fresh(); $('refresh').onclick = () => loadProjects(true);
 $('who').onchange = e => fresh(e.target.value || null);

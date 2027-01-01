@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>إيد اليمين</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/style.css">
+<title>المختار</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <aside>
-  <header><img src="/icon.svg" alt="" width="38" height="38"><h1>إيد اليمين</h1></header>
+  <header><img src="/icon.svg" alt="" width="38" height="38"><h1>المختار</h1></header>
   <nav aria-label="الأقسام">
     <button data-tab="chat" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4a2 2 0 0 1-2-2z"/></svg>المحادثة</button>
     <button data-tab="projects"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>المشاريع</button>
@@ -37,7 +37,7 @@
     <div class="head"><div><h2>المشاريع</h2><p class="hint" id="psum"></p></div><button id="refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/></svg>حدّث الأرقام</button></div>
     <div id="filters" role="group" aria-label="اعرض المشاريع حسب قرارك"></div>
     <div id="plist"></div>
-    <div id="managerBox" hidden><h2>قرارات المساعد بغيابك</h2><div id="manager"></div></div>
+    <div id="managerBox" hidden><h2>قرارات المختار بغيابك</h2><div id="manager"></div></div>
     <h2>سجل قراراتك</h2><div id="decisions"></div>
   </section>
   <section id="team" hidden aria-label="الفريق">
@@ -49,12 +49,12 @@
 </main>
 <div id="tip" aria-hidden="true"></div><div id="toast" role="status"></div>
 <dialog id="help" aria-labelledby="helpT"><h2 id="helpT">كيف بستخدم الموقع؟</h2>
-<dl><dt>المحادثة</dt><dd>اكتب طلبك بكلامك العادي. المساعد بيشتغل عليه أو بوزّعه على الفريق. من "لمين؟" بتختار تحكي مع واحد محدد.</dd>
+<dl><dt>المحادثة</dt><dd>اكتب طلبك بكلامك العادي. المختار بيشتغل عليه أو بوزّعه على الفريق. من "لمين؟" بتختار تحكي مع واحد محدد.</dd>
 <dt>@ و #</dt><dd>اكتب @ عشان تختار موظف، و# عشان تختار مشروع. مثلاً: "@الفيديو اعمل إعلان لـ #متجري". المشروع بيوصل معه ألوانه وخطه وجمهوره، والمصمم بيلتزم فيهم.</dd>
-<dt>بطاقة صفرا</dt><dd>القراءة والكتابة العادية بتمشي لحالها. البطاقة بتطلع للمهم بس: نشر، إرسال، دفع، حذف، كلمات سر، أو أمر مش معروف. القائمة ما بتقدر تكون كاملة، فاقرأ البطاقة. إذا ما رديت خلال 10 دقايق، المساعد بقيّم تركيب المكتبات والأسئلة الصغيرة وبقرر عنك، وبتلاقي قراراته بصفحة المشاريع. الباقي بستناك إنت.</dd>
-<dt>المشاريع</dt><dd>وضع كل مشروع وكم اشتغلت عليه. اختار نكمّل أو نأجّل أو نوقف، والمساعد بيمشي حسب قرارك. الأزرار بتسجّل القرار بس، ما بتحذف ولا بتوقّف أي ملف.</dd>
+<dt>بطاقة صفرا</dt><dd>القراءة والكتابة العادية بتمشي لحالها. البطاقة بتطلع للمهم بس: نشر، إرسال، دفع، حذف، كلمات سر، أو أمر مش معروف. القائمة ما بتقدر تكون كاملة، فاقرأ البطاقة. إذا ما رديت خلال 10 دقايق، المختار بقيّم تركيب المكتبات والأسئلة الصغيرة وبقرر عنك، وبتلاقي قراراته بصفحة المشاريع. الباقي بستناك إنت.</dd>
+<dt>المشاريع</dt><dd>وضع كل مشروع وكم اشتغلت عليه. اختار نكمّل أو نأجّل أو نوقف، والمختار بيمشي حسب قرارك. الأزرار بتسجّل القرار بس، ما بتحذف ولا بتوقّف أي ملف.</dd>
 <dt>الفريق</dt><dd>مين شغال هلقيت وعلى شو. اضغط على أي واحد عشان تحكي معه.</dd></dl>
-<p class="hint"><a href="https://github.com/MohammedAbed3/right-hand" target="_blank" rel="noopener">إيد اليمين</a>، من تصميم وتطوير Mohammed Abed. صُنع في فلسطين.</p>
+<p class="hint"><a href="https://github.com/MohammedAbed3/mukhtar" target="_blank" rel="noopener">المختار</a>، من تصميم وتطوير Mohammed Abed. صُنع في فلسطين.</p>
 <button id="helpClose">فهمت</button></dialog>
 <script type="module" src="/app.js"></script>
 </body></html>
