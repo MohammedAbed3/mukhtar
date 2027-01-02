@@ -1,8 +1,8 @@
 {
   "name": "mukhtar",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "A local desk for Claude Code: a personal assistant, a team of ten agents, approvals, and a 3D office. Arabic interface.",
+  "description": "A local desk for Claude Code: a personal assistant, a team of ten agents, approvals, and a 3D office. Arabic and English.",
   "author": "Mohammed Abed",
   "license": "MIT",
   "type": "module",
@@ -11,6 +11,6 @@
     "setup": "node setup.mjs",
     "start": "node app/server.mjs",
     "skills": "node tools/get-skills.mjs",
-    "test": "node app/policy.test.mjs && node app/route.test.mjs && node tools/privacy.test.mjs"
+    "test": "node app/policy.test.mjs && node app/route.test.mjs && node app/new.test.mjs && node tools/privacy.test.mjs"
   }
 }

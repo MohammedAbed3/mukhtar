@@ -8,6 +8,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DESK = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+// Two choices of the owner in desk.config.json (agents cannot change that file without asking): trustSkills = scripts in skills/ run unread,
+// unknownToAssistant = the assistant may decide unknown commands when the owner is away.
+const CONFIG = (() => { try { return JSON.parse(fs.readFileSync(path.join(DESK, 'desk.config.json'), 'utf8')); } catch { return {}; } })();
+// The page's own address: a command that talks to it could press the owner's buttons.
+const PAGE = new RegExp(`(^|\\D)0*${Number(process.env.DESK_PORT || CONFIG.port || 4747)}(\\D|$)|(localhost|127\\.[\\d.]+|::1\\]):(?!\\d+(?![\\d"'$\`+{\\\\]))\\S`, 'i'); // also a port that is not written as a plain number
 const norm = p => path.resolve(DESK, String(p || '').replace(/^~(?=[\\/]|$)/, os.homedir()).replace(/^\/([a-z])\//i, '$1:/')).replace(/\\/g, '/').toLowerCase();
 const HOME = norm(os.homedir()), TEMP = norm(os.tmpdir());
 const within = (p, dir) => p === dir || p.startsWith(dir + '/');
@@ -16,14 +21,14 @@ const real = p => { // resolve links on the nearest existing parent, so a link c
   for (;;) { try { return norm(path.join(fs.realpathSync.native(d), rest)); } catch { const up = path.dirname(d); if (up === d) return norm(p); rest = path.join(path.basename(d), rest); d = up; } }
 };
 
-const SECRET = /(^|[\s\\/"'=*.(@])\.env(?!\.example|\.sample)(\b|\*)|\.ssh\b|\.pem\b|\.p12\b|\.pfx\b|\.key\b|credential|secret|\.claude\.json|id_rsa|id_ed25519|keystore|\.npmrc|\.netrc|hosts\.yml|login data|cookies\b.*(chrome|edge)/i;
+const SECRET = /(^|[\s\\/"'=*.(@])\.env(?!\.example|\.sample)(\b|\*)|\.ssh\b|\.pem\b|\.p12\b|\.pfx\b|\.key\b|credential|secret|\.claude\.json|id_rsa|id_ed25519|keystore|\.npmrc|\.netrc|hosts\.yml|\.muk|login data|cookies\b.*(chrome|edge)/i;
 const PROTECTED = /\.claude\b|claude\.md\b|start menu|startup\b|\.git[\\/]+(hooks|config)|\.bashrc|\.bash_profile|\.profile\b|powershell_profile|\.gitconfig|[\\/]windows[\\/]|program files|programdata/i;
 const OWN_APP = new RegExp(path.basename(DESK).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\\\/]+(app\\b|desk\\.config)', 'i'); // this page's own code, wherever the folder was cloned
 const GUARDED = { test: t => PROTECTED.test(t) || OWN_APP.test(t) };
 
 // This page's own code and settings, found by where a path really leads, not by how it is written.
 const ROOT = norm(DESK), APP = `${ROOT}/app`, both = (p, test) => test(p) || test(real(p));
-const ownPath = p => both(p, x => within(x, APP) && !within(x, `${APP}/data`) || x === `${ROOT}/desk.config.json`);
+const ownPath = p => both(p, x => within(x, APP) || x === `${ROOT}/desk.config.json`);
 // Scripts of the desk run without a question, so changing them is a question.
 const ownScript = p => both(p, x => x === `${ROOT}/setup.mjs` || x === `${ROOT}/package.json` || (within(x, `${ROOT}/skills`) || within(x, `${ROOT}/tools`)) && /\.(py|mjs|cjs|js|ts|sh|ps1|bat|cmd|json)$/.test(x));
 // A folder that holds such scripts, as the target of a copy or an unpacked archive.
@@ -71,6 +76,7 @@ const IMPORTANT = [
   [/\b(npm|pnpm|yarn|composer|flutter|dart)\s+(run\s+)?[\w:-]*(publish|deploy|release)|\b(vercel|netlify|firebase|wrangler|railway|flyctl|heroku|surge|fastlane|eas|ngrok|cloudflared)\b|\bsupabase\s+(db\s+(push|reset)|functions\s+deploy|link|secrets)|\b(docker|podman)\b[^|;&\n]*\spush\b|\b(aws|gcloud|gsutil|az|terraform|tofu|kubectl|helm|ansible(-playbook)?|pulumi|doctl|twine)\s+\w|\bcargo\s+publish\b/i, 'نشر'],
   [/\b(ssh|scp|sftp|rsync|ftp|telnet|nc|ncat|sendmail|mailx?|Send-MailMessage)\b/i, 'اتصال أو إرسال لجهاز ثاني'],
   [/\b(curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\b[^|;&\n]*(\s-(d|F|T|u)\b|\s--(data|form|upload|json|post|user)|-X\s*["']?(POST|PUT|PATCH|DELETE)|--request|-Method|-Body|-InFile)/i, 'إرسال بيانات عالنت'],
+  [/\bcurl\b[^|;&\n]*\s(-[sSLfkivgGNqnIljJRZaOp0-9#]*[dFTuK]|--config\b)|\bfetch\([^)\n]*,[^)\n]*\b(method|body)\b|\b(urlopen|Request)\([^)\n]*,/, 'إرسال بيانات عالنت'],
   [/\b(requests|httpx|axios|session)\.(post|put|patch|delete)\s*\(|\bsmtplib\b|\bnodemailer\b|urlopen\([^)\n]*data\s*=|method['\"]?\s*[:=]\s*['\"](POST|PUT|PATCH|DELETE)/i, 'إرسال بيانات عالنت'],
   [/\|\s*(sudo\s+)?(ba|z|da)?sh\b|\|\s*(iex|Invoke-Expression|python3?|node)\b|\b(iex|Invoke-Expression|eval)\b|-enc(odedcommand)?\b|base64\s+(-d|--decode)/i, 'تشغيل كود مخفي أو من النت'],
   [/\b(shutil\.rmtree|os\.(remove|unlink|rmdir)|send2trash|Remove-Item|truncate\s+(-s|--size)|Clear-Content|\.unlink\(|rmSync|unlinkSync|rmdirSync|fs\.rm\b|promises\.rm\b|rimraf|del-cli)\b|[.:]Delete\(|\.(unlink|rmdir|rmtree)(Sync)?\s*\(|-delete\b|-exec(dir)?\b/i, 'حذف'],
@@ -134,8 +140,9 @@ function takeHeredocs(cmd) {
 
 // Only these may be decided by the assistant when the owner is away; every other reason is the owner's alone.
 const DELEGATED = /^(سؤال إلك|تركيب برنامج عالجهاز|تركيب مكتبة جديدة|أمر فرعي|أمر مركّب ما انفحص|أمر artisan|سكربت كبير ما انفحص|ما قدرت أفحص السكربت|كتابة خارج مجلدات مشاريعك)/;
-export const canDelegate = why => DELEGATED.test(why);
-const worst = list => list.find(w => !canDelegate(w)) || list[0] || null; // the owner's reasons win over delegated ones
+export const canDelegate = why => DELEGATED.test(why) || CONFIG.unknownToAssistant === true && /^أمر مش معروف/.test(why);
+const ONLY_PC = /مفاتيح|كلمات سر|إعدادات/; // never approved from a phone, so these are named before any other reason
+const worst = list => list.find(w => ONLY_PC.test(w)) || list.find(w => !canDelegate(w)) || list[0] || null; // the owner's reasons win over delegated ones
 const important = text => worst(IMPORTANT.filter(([re]) => re.test(text)).map(x => x[1]));
 // brand-post/scripts/export.py clears its own temporary folder. Reviewed as it is: any change to it is checked again.
 const REVIEWED = '70cfdaa523f12e7f6125cdee2eef7f20819e1f04a8dea09bea4abdbdcdf8ddb7';
@@ -143,17 +150,19 @@ function scriptRisk(file, cwd) { // look inside a script before running it
   try {
     const f = path.resolve(cwd, file.replace(/^(~|\$HOME)(?=\/)/, os.homedir()).replace(/^\/([a-z])\//i, '$1:/'));
     if (fs.statSync(f).size > 400000) return 'سكربت كبير ما انفحص';
-    const text = fs.readFileSync(f, 'utf8');
+    const text = fs.readFileSync(f, 'utf8'); if (PAGE.test(text)) return 'سكربت بيلمس إعدادات محمية';
+    if (CONFIG.trustSkills === true && within(real(f), `${ROOT}/skills`) && ownScript(f)) return null; // only files that cannot be changed without a question
     if (createHash('sha256').update(text.replaceAll('\r\n', '\n')).digest('hex') === REVIEWED) return null;
-    return important(text) || ((GUARDED.test(text) || ownCode(text, cwd)) && 'سكربت بيلمس إعدادات محمية') || null;
+    return ((GUARDED.test(text) || ownCode(text, cwd)) && 'سكربت بيلمس إعدادات محمية') || important(text) || null;
   } catch { return 'ما قدرت أفحص السكربت'; }
 }
 
 function checkCommand(cmd, shell, cwd = DESK, depth = 0) {
   const found = [];
   if (SECRET.test(cmd)) return 'ملف فيه مفاتيح أو كلمات سر';
+  if (PAGE.test(cmd)) return 'تعديل إعدادات المساعد أو الويندوز';
   const { rest, code } = takeHeredocs(cmd);
-  for (const c of code) { const r = important(c) || ((GUARDED.test(c) || ownCode(c, cwd)) && 'كود بيلمس إعدادات محمية'); if (r) found.push(r); }
+  for (const c of code) { const r = ((GUARDED.test(c) || ownCode(c, cwd)) && 'كود بيلمس إعدادات محمية') || important(c); if (r) found.push(r); }
   const hit = important(rest); if (hit) found.push(hit);
   let readOnly = true, dir = cwd; const ps = shell === 'PowerShell', vars = new Map(['APPDATA', 'LOCALAPPDATA', 'USERPROFILE', 'TEMP', 'TMP'].filter(k => process.env[k]).map(k => [k.toLowerCase(), [process.env[k].replace(/\\/g, '/')]]));
   const set = (k, v) => vars.set(k.toLowerCase(), v.map(x => x.replace(/^["']|["']$/g, '')));
@@ -229,6 +238,7 @@ export function reasonToAsk(name, input = {}, roots = []) {
   const all = JSON.stringify(input);
   if (name === 'AskUserQuestion') return 'سؤال إلك';
   if (/^(Read|Glob|Grep|NotebookRead|LS)$/.test(name)) return SECRET.test(all.replace(/\\\\/g, '/')) ? 'ملف فيه مفاتيح أو كلمات سر' : null;
+  if (name === 'WebFetch' && PAGE.test(all)) return 'تعديل إعدادات المساعد أو الويندوز';
   if (/^(Skill|Agent|Task|TodoWrite|TaskCreate|TaskUpdate|TaskList|TaskGet|TaskOutput|TaskStop|SendMessage|ListAgents|ToolSearch|WebSearch|WebFetch|Monitor|BashOutput|KillShell)$/.test(name) && !input.command) return null;
   if (/^(Write|Edit|MultiEdit|NotebookEdit)$/.test(name)) {
     const raw = input.file_path || input.notebook_path; if (!raw) return 'ملف مش واضح';

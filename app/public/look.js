@@ -1,3 +1,4 @@
+import { T } from '/i18n.js';
 // One look per team member, shared by the 3D office and the small portraits.
 export const LOOK = {
   assistant: { name: 'المختار', shirt: '#c81e45', skin: '#e0a67c', hair: '#2b1d1a', beard: true },
@@ -13,7 +14,7 @@ export const LOOK = {
   reviewer: { name: 'المراجع', shirt: '#14705c', skin: '#efc19c', hair: '#8c4f2b', glasses: true },
 };
 const spare = { shirt: '#6b739c', skin: '#e0a67c', hair: '#2b1d1a' };
-export const lookOf = id => LOOK[id] || { ...spare, name: id };
+export const lookOf = id => LOOK[id] ? { ...LOOK[id], name: T(LOOK[id].name) } : { ...spare, name: id };
 
 const NS = 'http://www.w3.org/2000/svg';
 export function portrait(id, size = 34) {

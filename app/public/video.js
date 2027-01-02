@@ -35,12 +35,13 @@ export function clean(v, projects) {
     if (g.multi) { const l = g.items.map(i => i[0]).filter(x => Array.isArray(v?.[g.key]) && v[g.key].includes(x)); out[g.key] = l.length ? l : [...g.def]; }
     else out[g.key] = has(g, v?.[g.key]) ? v[g.key] : g.def;
   }
+  out.song = out.music !== 'none' && typeof v?.song === 'string' && /^[\w .()-]{1,120}$/.test(v.song) ? v.song : ''; // one track he picked himself
   return out;
 }
 const pick = (g, v, n) => g.items.filter(i => [v].flat().includes(i[0])).map(i => i[n]);
 /** Arabic text for a button or the line shown in the chat. */
 export const say = (g, v) => pick(g, v, 1).join(' + ');
-export const line = v => 'الفيديو: ' + [v.project, ...GROUPS.filter(g => !g.more || v[g.key] !== g.def).map(g => g.key === 'length' && v.length === 'auto' ? '' : say(g, v[g.key]))].filter(Boolean).join(' · ');
+export const line = (v, t = x => x) => `${t('الفيديو')}: ` + [v.project, ...GROUPS.filter(g => !g.more || v[g.key] !== g.def).map(g => g.key === 'length' && v.length === 'auto' ? '' : pick(g, v[g.key], 1).map(t).join(' + ')), v.song && v.music !== 'none' && `♪ ${v.song}`].filter(Boolean).join(' · ');
 
 /** What the video maker is told. */
 export function brief(v) {
@@ -56,6 +57,7 @@ export function brief(v) {
       : `Voice: ${{ auto: 'cast it yourself', man: 'a man', woman: 'a woman' }[v.voice]}, one per language. ${spoken ? 'By choosing a voice the owner approved using the Gemini key for this video: at most 2 takes per paragraph, and report how many calls you made.' : 'Name the voice you would use, but do not generate it at this stage.'}`,
     `Deliver: ${en('stage')}.`,
     shapes.size * v.langs.length > 1 ? 'More than one version: read the skill `multi-version` before the script.' : 'One version: still use the format zones from the skill `multi-version`, so other versions can be added later.',
+    v.song ? `Music track picked by the owner: id "${v.song}" in library/sounds/index.json. Use exactly this one.` : '',
     v.project ? '' : 'No project was picked. Take it from the message; if it is for no project, make a look for this video only.',
   ].filter(Boolean).join('\n');
 }

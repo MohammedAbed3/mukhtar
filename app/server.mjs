@@ -4,27 +4,34 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { reasonToAsk, canDelegate, backup } from './policy.mjs';
 import { newer } from '../tools/brand-check.mjs';
 import { judge, decisions as managerDecisions, record } from './manager.mjs';
 import { MODES, gatesFor, delivered, missing, steps, BRIEF, BLOCK } from './route.mjs';
+import * as works from './works.mjs';
+import { tasks, change as changeTask, today as dayOf } from './tasks.mjs';
+import { today } from './brief.mjs';
+import { usage, limits } from './usage.mjs';
+import { createPhone } from './phone.mjs';
+import { inEnglish } from './public/en.js';
 import { clean as cleanVideo, line as videoLine, brief as videoBrief } from './public/video.js';
 import { query, listSessions, getSessionMessages } from '@anthropic-ai/claude-agent-sdk';
 
 const APP = path.dirname(fileURLToPath(import.meta.url));
 const DESK = path.dirname(APP);
 const HOME = os.homedir();
-const AGENTS = path.join(DESK, '.claude', 'agents');
+const AGENTS = [path.join(DESK, '.claude', 'agents'), path.join(HOME, '.claude', 'agents')].find(d => fs.existsSync(path.join(d, 'reviewer.md'))) || path.join(DESK, '.claude', 'agents');
 const DATA = process.env.DESK_DATA || path.join(APP, 'data');
 const CONFIG = (() => { try { return JSON.parse(fs.readFileSync(path.join(DESK, 'desk.config.json'), 'utf8')); } catch { return {}; } })();
 const oneLine = (s, d) => String(s || d).replace(/[\r\n<>`]+/g, ' ').trim().slice(0, 80) || d;
 const OWNER = oneLine(CONFIG.owner, 'the owner'), LANGUAGE = oneLine(CONFIG.language, 'Arabic (Levantine)');
+const UI = CONFIG.ui === 'en' ? 'en' : 'ar';
 const PORT = Number(process.env.DESK_PORT || CONFIG.port || 4747);
 const HOSTS = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
-const IDLE_MS = 15 * 60 * 1000;
+const IDLE_MS = 15 * 60 * 1000, WORK = path.join(DESK, 'work'), TASKS = path.join(DESK, 'TASKS.md'), shown = works.store(path.join(DATA, 'works.json'));
 fs.mkdirSync(DATA, { recursive: true });
 
 // Clean environment: never bill an API key, and do not inherit a parent Claude session.
@@ -238,7 +245,7 @@ function canUseTool(c) {
     return new Promise(done => {
       const id = randomUUID();
       const session = o.suppressAlwaysAllowRule ? [] : (o.suggestions || []).map(s => ({ ...s, destination: 'session' }));
-      const finish = r => { clearTimeout(timer); if (c.asks.delete(id)) { send({ type: 'answered', chat: c.id, id }); done(r); } };
+      const finish = r => { clearTimeout(timer); if (c.asks.delete(id)) { phone.closed(id); send({ type: 'answered', chat: c.id, id }); done(r); } };
       const pub = { id, tool: name, reason: name === 'AskUserQuestion' ? '' : why, canAlways: session.length > 0, fromAgent: !!o.agentID,
         detail: name === 'AskUserQuestion' ? '' : detailOf(name, input).slice(0, 6000),
         note: name === 'Bash' || name === 'PowerShell' ? short(input.description) : '',
@@ -268,14 +275,47 @@ function canUseTool(c) {
         if (v?.verdict === 'approve') return finish({ behavior: 'allow', updatedInput: pub.questions ? { ...input, answers } : input });
         if (v?.verdict === 'deny') return finish({ behavior: 'deny', message: `${OWNER} is away; the assistant declined this: ${v.why} Do not do it another way. Continue with the rest and mention it at the end.` });
         away();
-      }, WAIT_MS);
+      }, phone.on && !canDelegate(why) ? Math.max(WAIT_MS, 30 * 60 * 1000) : WAIT_MS); // with the phone paired an answer may still come
       o.signal.addEventListener('abort', () => finish({ behavior: 'deny', message: 'Stopped.' }));
       send({ type: 'ask', chat: c.id, ask: pub });
+      phone.ask(c.id, meta[c.id]?.title || '', pub, name === 'AskUserQuestion' ? '' : name);
     });
   };
 }
 
-const SITE_NOTE = `You are running inside "the desk", ${OWNER}'s own local web page (not VS Code). They see your text as Markdown, and only important actions (publish, send, pay, delete, secrets, system changes, unknown commands) appear as a card with approve and decline buttons; ordinary reading, writing and rendering runs by itself. The owner may be away: do not stop for choices of taste, format or detail. Pick the sensible default, finish the whole job, and list your choices at the end. Ask only when a wrong guess would waste the work. If something waits for approval, do everything else first. After a wait without an answer the assistant may decide installs, unknown commands and questions for them; publishing, sending, paying and deleting only the owner approves. Write files with the Write and Edit tools, use plain separate commands, and keep work inside the project or the work folder, because long combined shell commands may need approval. Follow CLAUDE.md in this folder: read PROJECTS.md, DECISIONS.md and TEAM.md when the request concerns projects or the team. Reply in ${LANGUAGE}.`;
+const phone = createPhone({ file: process.env.DESK_DATA ? path.join(DATA, 'phone.secret.json') : path.join(HOME, '.mukhtar', `phone-${createHash('sha256').update(DESK.toLowerCase()).digest('hex').slice(0, 10)}.secret.json`), log, t: s => UI === 'en' ? inEnglish(s) : s, status: async () => briefText(await todayData()),
+  onAnswer: (chat, id, a) => { const x = chats.get(chat)?.asks.get(id); if (!x) return false; x.answer(a); return true; } });
+
+// ---------- today, finished work, usage ----------
+const roles = () => team().map(a => a.id);
+const workList = () => works.list(WORK, shown, roles());
+const shortPlaces = () => parseProjects().map(p => ({ ...p, short: shortName(p.name) }));
+async function todayData() { return today({ projects: shortPlaces().filter(p => p.dirs.length && p.dirs.some(d => fs.existsSync(path.join(d, '.git')))), git, works: workList(), chats: await sessions(), manager: managerDecisions(path.join(DATA, 'manager.json')), tasks: tasks(TASKS), decisions: parseDecisions() }); }
+function briefText(d) { // the same summary as plain text, for the phone
+  const t = s => UI === 'en' ? inEnglish(s) : s, out = [`${t('ملخص اليوم')} ${dayOf()}`], list = (h, l) => l.length && out.push(`\n${t(h)}`, ...l.map(x => `• ${x}`));
+  list('بستنى ردك', d.asks.map(a => a.title)); if (d.review) out.push(`\n${t('شغل جديد ما شفته')}: ${d.review}`);
+  list('مواعيد قريبة', d.due.map(x => `${x.date}: ${x.task}${x.project ? ` (${x.project})` : ''}`)); list('شو انعمل من مبارح', d.commits.map(c => `${c.project}: ${c.count}`));
+  return out.length > 1 ? out.join('\n') : `${out[0]}\n\n${t('ما في إشي بستناك.')}`;
+}
+setInterval(() => { const d = new Date(); if (d.getHours() >= 9 && d.getHours() < 21) phone.morning(dayOf(d)); }, 60000).unref();
+const usagePlaces = () => usage({ places: shortPlaces().map(p => ({ name: p.short, dirs: p.dirs })), desk: DESK, chats: Object.fromEntries(Object.entries(meta).map(([id, m]) => [id, { agent: m.agent, project: m.project || m.video?.project }])) });
+setTimeout(() => usagePlaces().catch(e => log('usage', e.message)), 20000).unref();
+const planLimits = () => limits(() => { // a chat that is open already can tell; otherwise Claude Code is started without sending anything
+  const live = [...chats.values()].find(c => c.q)?.q, key = 'usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET'; if (live?.[key]) return { [key]: o => live[key](o) };
+  const stop = new AbortController(), q = query({ prompt: (async function* () { await new Promise(r => stop.signal.addEventListener('abort', r)); })(), options: { cwd: DESK, env: ENV, pathToClaudeCodeExecutable: claudeExe(), settingSources: [], persistSession: false, tools: [], abortController: stop } });
+  (async () => { try { for await (const _ of q); } catch {} })();
+  return { [key]: q[key] && (o => q[key](o)), done: () => stop.abort() };
+});
+const MUSIC = path.join(DESK, 'library', 'sounds');
+let songs = { at: 0, list: [] };
+function music() {
+  const f = path.join(MUSIC, 'index.json'); let at; try { at = fs.statSync(f).mtimeMs; } catch { return []; }
+  if (at !== songs.at) try { songs = { at, list: JSON.parse(read(f).replace(/:\s*-?(NaN|Infinity)\b/g, ': null')).filter(x => x.role === 'music').map(x => ({ id: x.id, title: x.title || x.id, use: x.use || [], feel: x.feel || [], bpm: x.bpm || 0, length: Math.round(x.full || x.dur || 0), by: x.by || '', licence: x.licence || '', credit: x.credit || '', source: /^https:/.test(x.source || '') ? x.source : '', file: x.file })) }; } catch (e) { log('music', e.message); }
+  return songs.list;
+}
+function songFile(id) { const s = music().find(x => x.id === id); if (!s) return null; try { const root = fs.realpathSync.native(path.join(MUSIC, 'raw')), f = fs.realpathSync.native(path.join(root, s.file)); return f.startsWith(root + path.sep) && /\.(mp3|wav|ogg|m4a|flac)$/i.test(f) ? f : null; } catch { return null; } }
+
+const SITE_NOTE = `You are running inside "the desk", ${OWNER}'s own local web page (not VS Code). They see your text as Markdown, and only important actions (publish, send, pay, delete, secrets, system changes, unknown commands) appear as a card with approve and decline buttons; ordinary reading, writing and rendering runs by itself. The owner may be away: do not stop for choices of taste, format or detail. Pick the sensible default, finish the whole job, and list your choices at the end. Ask only when a wrong guess would waste the work. If something waits for approval, do everything else first. After a wait without an answer the assistant may decide installs, unknown commands and questions for them; publishing, sending, paying and deleting only the owner approves. Dates and tasks are in TASKS.md (columns: date, project, task, state): when the owner names a deadline or asks for a reminder, add a row there. Deliver finished files under work/<project>/<role>/<job>/ so they appear in the gallery; the owner's verdicts are in app/data/works.json. Write files with the Write and Edit tools, use plain separate commands, and keep work inside the project or the work folder, because long combined shell commands may need approval. Follow CLAUDE.md in this folder: read PROJECTS.md, DECISIONS.md and TEAM.md when the request concerns projects or the team. Reply in ${LANGUAGE}.`;
 
 async function start(c) {
   let wake; const queue = [];
@@ -309,7 +349,6 @@ async function start(c) {
   })();
 }
 
-const WORK = path.join(DESK, 'work');
 const routeOf = c => { const gates = gatesFor(c.agent, meta[c.id]?.review || 'full'), files = c.agent && c.turnAt ? delivered(WORK, c.agent, c.turnAt) : []; return { gates, files, runs: c.runs || [] }; };
 const sendRoute = c => { if (!c.agent) return; const r = routeOf(c); c.route = r.files.length || r.runs.length ? steps(r.gates, r.files, r.runs, [...c.agents.values()].map(a => a.type)) : []; send({ type: 'route', chat: c.id, steps: c.route }); };
 async function onStop(c) {
@@ -344,11 +383,13 @@ function onMessage(c, m) {
     send({ type: 'last', chat: c.id, msg: c.msgs.at(-1), count: c.msgs.length });
   } else if (m.type === 'result') {
     const err = m.is_error ? short(m.result || m.errors?.join(' ') || m.subtype, 400) : undefined;
+    try { if (c.turnAt) works.made(WORK, shown, [c.agent, ...(c.runs || []).map(r => r.type)].filter((x, i, l) => x && l.indexOf(x) === i).flatMap(x => delivered(WORK, x, c.turnAt)).map(f => f.file), c.id); } catch (e) { log('works', e.message); }
+    if (!c.stopped && c.turnAt && Date.now() - c.turnAt > 60000) phone.finished(meta[c.id]?.title || '', err || '');
     c.live = ''; setStatus(c, 'idle', c.stopped ? undefined : err); c.stopped = false;
   }
 }
 
-async function say({ chat, text, agent, refs, video, review }) {
+async function say({ chat, text, agent, refs, video, review, ui }) {
   text = String(text || '').trim();
   if (!text) throw new Error('empty message');
   let c, from = null;
@@ -364,17 +405,19 @@ async function say({ chat, text, agent, refs, video, review }) {
   }
   if (!meta[c.id]) { chats.set(c.id, c); meta[c.id] = { agent: c.agent || null, title: short(text, 70), from, at: Date.now() }; saveMeta(); }
   c.touched = Date.now();
+  if (c.status !== 'busy') { c.turnAt = Date.now(); c.runs = []; }
+  const about = (Array.isArray(refs) ? refs : []).filter(r => r?.kind === '#'); if (about.length === 1 && parseProjects().some(p => shortName(p.name) === about[0].id) && meta[c.id].project !== about[0].id) { meta[c.id].project = about[0].id; saveMeta(); }
   let extra = '';
   if (c.agent && gatesFor(c.agent, 'full').length) {
     const mode = Object.hasOwn(MODES, review) ? review : meta[c.id].review || 'full';
     if (mode !== meta[c.id].review) { meta[c.id].review = mode; saveMeta(); extra += `\n<ide_desk_route>\n${BRIEF(c.agent, mode)}\n</ide_desk_route>`; }
-    if (c.status !== 'busy') { c.turnAt = Date.now(); c.runs = []; c.blocks = 0; c.route = []; send({ type: 'route', chat: c.id, steps: [] }); }
+    if (c.status !== 'busy') { c.blocks = 0; c.route = []; send({ type: 'route', chat: c.id, steps: [] }); }
   }
   if (video) {
     const names = parseProjects().map(p => shortName(p.name)), marked = (Array.isArray(refs) ? refs : []).filter(r => r?.kind === '#' && names.includes(r.id));
     const v = cleanVideo(video, names); if (!v.project && marked.length === 1) v.project = marked[0].id;
     if (JSON.stringify(v) !== JSON.stringify(meta[c.id].video)) { // told once, then again only when something changes
-      meta[c.id].video = v; saveMeta(); text += `\n\n${videoLine(v)}`; extra += `\n<ide_desk_video>\n${videoBrief(v)}\n</ide_desk_video>`;
+      meta[c.id].video = v; saveMeta(); text += `\n\n${videoLine(v, ui === 'en' ? inEnglish : undefined)}`; extra += `\n<ide_desk_video>\n${videoBrief(v)}\n</ide_desk_video>`;
       if (v.project && !marked.some(r => r.id === v.project)) refs = [...(Array.isArray(refs) ? refs : []).slice(0, 11), { kind: '#', id: v.project }];
     }
   }
@@ -398,7 +441,11 @@ async function sessions() {
 
 // ---------- http ----------
 const NM = path.join(APP, 'node_modules');
+const esc = s => s.replaceAll('"', '&quot;');
+const englishPage = html => html.replace('<html lang="ar" dir="rtl">', '<html lang="en" dir="ltr">').replace(/>([^<>]+)</g, (m, s) => `>${s.replace(s.trim(), () => inEnglish(s.trim()))}<`).replace(/ (aria-label|placeholder|title)="([^"]+)"/g, (m, k, s) => ` ${k}="${esc(inEnglish(s))}"`);
+const CSP = "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 const STATIC = {
+  ...Object.fromEntries(['en.js', 'i18n.js', 'pages.js'].map(f => ['/' + f, [path.join(APP, 'public', f), 'text/javascript']])),
   '/': [path.join(APP, 'public', 'index.html'), 'text/html'], '/app.js': [path.join(APP, 'public', 'app.js'), 'text/javascript'],
   '/style.css': [path.join(APP, 'public', 'style.css'), 'text/css'], '/icon.svg': [path.join(APP, 'public', 'icon.svg'), 'image/svg+xml'],
   '/band.svg': [path.join(APP, 'public', 'band.svg'), 'image/svg+xml'], '/mentions.js': [path.join(APP, 'public', 'mentions.js'), 'text/javascript'], '/videobar.js': [path.join(APP, 'public', 'videobar.js'), 'text/javascript'], '/video.js': [path.join(APP, 'public', 'video.js'), 'text/javascript'], '/look.js': [path.join(APP, 'public', 'look.js'), 'text/javascript'],
@@ -418,6 +465,15 @@ const POST = {
   '/api/say': say,
   '/api/stop': async ({ chat }) => { const c = need(chat); c.stopped = true; for (const a of [...c.asks.values()]) a.answer({ allow: false }); await c.q?.interrupt(); return {}; },
   '/api/answer': async b => { const a = need(b.chat).asks.get(b.id); if (!a) throw new Error('already answered'); a.answer(b); return {}; },
+  '/api/task': async b => ({ tasks: changeTask(TASKS, b) }),
+  '/api/work': async b => ({ chat: works.judge(WORK, shown, b) }),
+  '/api/work/fix': async ({ file, note, ui }) => { // his notes go back to whoever made the file, in the same chat when it is known
+    if (!String(note || '').trim()) throw new Error('اكتب شو بدك يتعدّل');
+    const w = workList().find(x => x.file === file); if (!w) throw new Error('الملف مش موجود');
+    const known = w.chat && meta[w.chat] ? w.chat : null, project = projectNames().find(p => p.slug === w.project || p.name === w.project);
+    const r = await say({ chat: known, agent: known ? undefined : w.role || undefined, ui, text: `${ui === 'en' ? 'Please change this file' : 'عدّل على هالملف'}: work/${file}\n${String(note).trim()}`, refs: project ? [{ kind: '#', id: project.name }] : [] });
+    works.judge(WORK, shown, { file, verdict: 'fix', note }); return r; },
+  '/api/phone': async b => { if (b.op === 'setup') await phone.setup(b.token); else if (b.op === 'code') phone.newCode(); else if (b.op === 'off') phone.off(); else if (b.op === 'prefs') phone.prefs(b); else if (b.op === 'test') await phone.test(); else throw new Error('bad op'); return phone.view(); },
   '/api/decision/undo': async b => { undoDecision(b); return { decisions: parseDecisions() }; },
   '/api/decision': async b => { addDecision(b); return { decisions: parseDecisions() }; },
 };
@@ -436,8 +492,18 @@ const server = http.createServer(async (req, res) => {
       return h ? json(200, await h(await body(req))) : json(404, { error: 'not found' });
     }
     if (req.method !== 'GET') return json(405, { error: 'method' });
+    if (url.pathname === '/api/today') return json(200, { ...await todayData(), tasks: tasks(TASKS) });
+    if (url.pathname === '/api/works') return json(200, { works: workList() });
+    if (url.pathname === '/api/usage') return json(200, await usagePlaces());
+    if (url.pathname === '/api/limits') return json(200, { limits: await planLimits() });
+    if (url.pathname === '/api/music') return json(200, { music: music().map(({ file, ...x }) => x) });
+    if (url.pathname === '/api/phone') return json(200, phone.view());
+    if (url.pathname === '/file' || url.pathname === '/song') {
+      const f = url.pathname === '/file' ? works.resolve(WORK, url.searchParams.get('p')) : songFile(url.searchParams.get('id'));
+      return f ? works.sendFile(req, res, f) : json(404, { error: 'not found' });
+    }
     if (url.pathname === '/api/names') return json(200, { names: projectNames() });
-    if (url.pathname === '/api/state') return json(200, { owner: CONFIG.owner ? OWNER : '', team: team(), names: projectNames(), decisions: parseDecisions(), manager: managerDecisions(path.join(DATA, 'manager.json')).slice(-15), sessions: await sessions() });
+    if (url.pathname === '/api/state') return json(200, { owner: CONFIG.owner ? OWNER : '', ideas: Array.isArray(CONFIG.ideas) ? CONFIG.ideas.map(String).slice(0, 3) : [], team: team(), names: projectNames(), decisions: parseDecisions(), manager: managerDecisions(path.join(DATA, 'manager.json')).slice(-15), sessions: await sessions() });
     if (url.pathname === '/api/projects') return json(200, { projects: await liveProjects(url.searchParams.has('fresh')) });
     if (url.pathname === '/api/chat') {
       const id = url.searchParams.get('id') || '';
@@ -452,8 +518,13 @@ const server = http.createServer(async (req, res) => {
     }
     const f = Object.hasOwn(STATIC, url.pathname) && STATIC[url.pathname];
     if (!f) return json(404, { error: 'not found' });
+    if (url.pathname === '/') { // the language is written in the page itself, so it never flashes in the wrong one
+      const lang = /(?:^|;\s*)ui=(ar|en)\b/.exec(req.headers.cookie || '')?.[1] || UI;
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Security-Policy': CSP });
+      return res.end(lang === 'en' ? englishPage(read(f[0])) : read(f[0]));
+    }
     res.writeHead(200, { 'Content-Type': `${f[1]}; charset=utf-8`, 'Cache-Control': 'no-cache',
-      'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" });
+      'Content-Security-Policy': CSP });
     fs.createReadStream(f[0]).on('error', () => res.end()).pipe(res);
   } catch (e) { log('http', req.url, e.message); if (!res.headersSent) json(400, { error: e.message }); else res.end(); }
 });

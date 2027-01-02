@@ -8,17 +8,26 @@
 <aside>
   <header><img src="/icon.svg" alt="" width="38" height="38"><h1>المختار</h1></header>
   <nav aria-label="الأقسام">
-    <button data-tab="chat" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4a2 2 0 0 1-2-2z"/></svg>المحادثة</button>
-    <button data-tab="projects"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>المشاريع</button>
-    <button data-tab="team"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.500.7 3.500 2.700 3.500 5.500"/></svg>الفريق <span id="busyAgents" hidden></span></button>
+    <button data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/></svg><span>اليوم</span> <span id="dueN" class="num" hidden></span></button>
+    <button data-tab="chat" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4a2 2 0 0 1-2-2z"/></svg><span>المحادثة</span></button>
+    <button data-tab="projects"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>المشاريع</span></button>
+    <button data-tab="works"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 5"/><circle cx="15.500" cy="8.500" r="1.200"/></svg><span>الشغل</span></button>
+    <button data-tab="team"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.500.7 3.500 2.700 3.500 5.500"/></svg><span>الفريق</span> <span id="busyAgents" class="num" hidden></span></button>
+    <button data-tab="usage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>الاستهلاك</span></button>
   </nav>
   <button id="new">محادثة جديدة</button>
   <h2>المحادثات</h2>
   <ul id="sessions"></ul>
   <p id="link" role="status"></p>
-  <button id="helpBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.600 2.200c-.8.4-1.100.9-1.100 1.800M12 16.700v.1"/></svg>كيف بستخدم الموقع؟</button>
+  <div class="foot">
+    <button id="helpBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.600 2.200c-.8.4-1.100.9-1.100 1.800M12 16.700v.1"/></svg>مساعدة</button>
+  <button id="setBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>الإعدادات</button></div>
 </aside>
 <main>
+  <section id="today" class="page" hidden aria-label="اليوم">
+    <div class="head"><div><h2>اليوم</h2><p class="hint" id="todayDate"></p></div></div>
+    <div id="todayBody"></div>
+  </section>
   <section id="chat" aria-label="المحادثة">
     <div id="top"><span id="withFace"></span><div><strong id="title"></strong><span id="running"></span></div></div>
     <div id="log" tabindex="0"></div>
@@ -40,6 +49,15 @@
     <div id="managerBox" hidden><h2>قرارات المختار بغيابك</h2><div id="manager"></div></div>
     <h2>سجل قراراتك</h2><div id="decisions"></div>
   </section>
+  <section id="works" class="page" hidden aria-label="الشغل">
+    <div class="head"><div><h2>شغل الفريق</h2><p class="hint">كل إشي جهّزه الفريق. افتحه، وقول معتمد أو شو بدك يتعدّل.</p></div></div>
+    <div class="wbar"><div id="wfilters" class="chips" role="group" aria-label="اعرض الشغل حسب رأيك"></div><div id="wpick"></div></div>
+    <div id="wgrid"></div>
+  </section>
+  <section id="usage" class="page" hidden aria-label="الاستهلاك">
+    <div class="head"><div><h2>الاستهلاك</h2><p class="hint">كم أخذ كل مشروع وكل موظف من خطة Claude تبعتك.</p></div></div>
+    <div id="usageBody"></div>
+  </section>
   <section id="team" hidden aria-label="الفريق">
     <div class="head"><div><h2>مكتب الفريق</h2><p class="hint" id="teamHint"></p></div></div>
     <div id="office"></div>
@@ -53,8 +71,16 @@
 <dt>@ و #</dt><dd>اكتب @ عشان تختار موظف، و# عشان تختار مشروع. مثلاً: "@الفيديو اعمل إعلان لـ #متجري". المشروع بيوصل معه ألوانه وخطه وجمهوره، والمصمم بيلتزم فيهم.</dd>
 <dt>بطاقة صفرا</dt><dd>القراءة والكتابة العادية بتمشي لحالها. البطاقة بتطلع للمهم بس: نشر، إرسال، دفع، حذف، كلمات سر، أو أمر مش معروف. القائمة ما بتقدر تكون كاملة، فاقرأ البطاقة. إذا ما رديت خلال 10 دقايق، المختار بقيّم تركيب المكتبات والأسئلة الصغيرة وبقرر عنك، وبتلاقي قراراته بصفحة المشاريع. الباقي بستناك إنت.</dd>
 <dt>المشاريع</dt><dd>وضع كل مشروع وكم اشتغلت عليه. اختار نكمّل أو نأجّل أو نوقف، والمختار بيمشي حسب قرارك. الأزرار بتسجّل القرار بس، ما بتحذف ولا بتوقّف أي ملف.</dd>
+<dt>اليوم</dt><dd>شو انعمل من مبارح، شو بستنى ردك، ومواعيدك. بتقدر تقول للمختار "ذكّرني بكذا يوم كذا" وهو بضيفها.</dd>
+<dt>الشغل</dt><dd>كل الفيديوهات والصور والنصوص اللي عملها الفريق. اكتب شو بدك يتعدّل، وبيرجع لنفس الموظف.</dd>
+<dt>الجوال واللغة</dt><dd>من "الإعدادات" بتربط جوالك عشان توافق وإنت برا، وبتغيّر لغة الموقع.</dd>
 <dt>الفريق</dt><dd>مين شغال هلقيت وعلى شو. اضغط على أي واحد عشان تحكي معه.</dd></dl>
 <p class="hint"><a href="https://github.com/MohammedAbed3/mukhtar" target="_blank" rel="noopener">المختار</a>، من تصميم وتطوير Mohammed Abed. صُنع في فلسطين.</p>
 <button id="helpClose">فهمت</button></dialog>
+<dialog id="viewer" aria-labelledby="viewT"></dialog>
+<dialog id="settings" aria-labelledby="setT"><h2 id="setT">الإعدادات</h2>
+<h3>اللغة</h3><div id="langs" class="chips" role="group" aria-label="اللغة"><button type="button" lang="ar">العربية</button><button type="button" lang="en">English</button></div>
+<h3>الموافقة من الجوال</h3><div id="phoneBox"></div>
+<button id="setClose">سكّر</button></dialog>
 <script type="module" src="/app.js"></script>
 </body></html>

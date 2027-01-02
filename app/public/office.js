@@ -1,6 +1,7 @@
 // The team's office in 3D. Busy agents type; idle ones sit back. Everything is built from simple shapes here.
 import * as T from '/vendor/three.js';
 import { lookOf } from '/look.js';
+import { T as tr } from '/i18n.js';
 
 const SEATS = { marketing: [-6, -4.1], 'social-designer': [-2, -4.1], 'social-video': [2, -4.1], 'ux-designer': [6, -4.1],
   security: [-6, .4], legal: [-2, .4], accounting: [2, .4], hr: [6, .4], oversight: [-4.4, 5], assistant: [0, 5], reviewer: [4.4, 5] };
@@ -142,7 +143,7 @@ export function createOffice(host, { onPick }) {
     update(ids, state, sel) {
       busy = state; picked = sel; for (const id of ids) if (!people.has(id)) { seat(id); renderer.shadowMap.needsUpdate = true; }
       for (const [id, g] of people) if (!ids.includes(id)) { scene.remove(g); people.delete(id); labels.get(id).remove(); labels.delete(id); renderer.shadowMap.needsUpdate = true; }
-      for (const [id, l] of labels) { const b = busy[id]; l.classList.toggle('on', !!b); l.classList.toggle('wait', !!b?.wait); l.classList.toggle('sel', id === sel); l.setAttribute('aria-pressed', id === sel); l.lastChild.textContent = b ? (b.wait ? 'بستنى موافقتك' : 'شغال') : ''; }
+      for (const [id, l] of labels) { const b = busy[id]; l.classList.toggle('on', !!b); l.classList.toggle('wait', !!b?.wait); l.classList.toggle('sel', id === sel); l.setAttribute('aria-pressed', id === sel); l.lastChild.textContent = b ? (b.wait ? tr('بستنى موافقتك') : tr('شغال')) : ''; }
     },
     start() { if (run) return; run = true; size(); raf = requestAnimationFrame(loop); }, stop() { run = false; cancelAnimationFrame(raf); },
   };

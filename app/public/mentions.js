@@ -1,5 +1,6 @@
 // "@" picks a team member, "#" picks a project, in any chat box.
-import { LOOK, lookOf, portrait } from '/look.js';
+import { T } from '/i18n.js';
+import { lookOf, portrait } from '/look.js';
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(Boolean)); return n; };
 const token = s => s.trim().replace(/\s+/g, '_');
 const plain = s => s.toLowerCase().normalize('NFKD').replace(/[\u064B-\u065F\u0670\u0640\u0300-\u036f]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[_\s-]+/g, ' ').trim();
@@ -8,8 +9,8 @@ const LETTER = /[\p{L}\p{N}\p{M}_]/u;
 /** All names one can mention: [{kind, id, label, sub, tokens, icon}] */
 export function people(team, projects) {
   return [
-    ...team.map(a => ({ kind: '@', id: a.id, label: lookOf(a.id).name, sub: a.role, tokens: [token(lookOf(a.id).name), a.id], icon: () => portrait(a.id, 34) })),
-    ...projects.map(p => ({ kind: '#', id: p.name, label: p.name, sub: p.card ? 'إله بطاقة هوية' : p.group, tokens: [token(p.name), ...(p.slug ? [p.slug] : [])], icon: () => {
+    ...team.map(a => ({ kind: '@', id: a.id, label: lookOf(a.id).name, sub: T(a.role), tokens: [token(lookOf(a.id).name), a.id], icon: () => portrait(a.id, 34) })),
+    ...projects.map(p => ({ kind: '#', id: p.name, label: p.name, sub: p.card ? T('إله بطاقة هوية') : p.group, tokens: [token(p.name), ...(p.slug ? [p.slug] : [])], icon: () => {
       const c = el('span', { className: 'sw' }); for (const x of p.colors.length ? p.colors : ['#c3cae6', '#dfe4f5']) { const i = el('i'); i.style.background = x; c.append(i); } return c; } })),
   ];
 }
@@ -48,7 +49,7 @@ export function attach(box, menu, getList) {
     items = getList().filter(m => m.kind === hit[2]).map(m => [rank(m), m]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     if (!items.length || q && items.some(m => m.tokens.some(t => plain(t) === q)) && items.length === 1) return close();
     menu.replaceChildren(...items.map((m, i) => { const li = el('li', { id: `men${i}`, role: 'option', onmousedown: e => { e.preventDefault(); pick(m); } }, m.icon(), el('b', { dir: 'auto', textContent: m.label }), el('small', { textContent: m.sub || '' })); return li; }));
-    menu.setAttribute('aria-label', hit[2] === '@' ? 'الموظفين' : 'المشاريع'); menu.hidden = false; box.setAttribute('aria-expanded', 'true'); mark(0);
+    menu.setAttribute('aria-label', hit[2] === '@' ? T('الموظفين') : T('المشاريع')); menu.hidden = false; box.setAttribute('aria-expanded', 'true'); mark(0);
   };
   box.addEventListener('input', look); box.addEventListener('click', look); box.addEventListener('blur', close);
   return e => {

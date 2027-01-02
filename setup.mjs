@@ -13,6 +13,7 @@ const put = (f, text) => { if (fs.existsSync(at(f))) return console.log(`kept   
 
 const owner = clean(await ask('Your name, as the assistant should call you / اسمك', flag('owner'))).slice(0, 80);
 const language = clean(await ask('Language the team answers in / لغة الرد', flag('language') || 'Arabic (Levantine)')).slice(0, 80);
+const ui = /^e/i.test(await ask('Page language: ar or en / لغة الصفحة', flag('ui') || (/^eng/i.test(language) ? 'en' : 'ar'))) ? 'en' : 'ar';
 const projects = [];
 if (rl) {
   console.log('\nYour projects, one by one. Empty name = done. You can edit PROJECTS.md later. / مشاريعك، واتركه فاضي لما تخلص');
@@ -24,9 +25,10 @@ if (rl) {
   rl.close();
 }
 const today = new Date().toLocaleDateString('sv');
-put('desk.config.json', JSON.stringify({ owner, language, port: 4747 }, null, 2) + '\n');
+put('desk.config.json', JSON.stringify({ owner, language, ui, port: 4747 }, null, 2) + '\n');
 put('PROJECTS.md', `# سجل المشاريع\n\n## نشطة\n| المشروع | المكان | آخر شغل | الوضع |\n|---|---|---|---|\n${projects.map(p => `| ${p.name} | ${p.dir ? '`' + p.dir + '`' : '-'} | ${today} | ${p.note} |\n`).join('')}`);
 put('DECISIONS.md', '# القرارات\n\n| التاريخ | المشروع | القرار | السبب |\n|---|---|---|---|\n');
+put('TASKS.md', '# المهام\n\n| الموعد | المشروع | المهمة | الحالة |\n|---|---|---|---|\n');
 fs.mkdirSync(at('work'), { recursive: true });
 if (!argv.includes('--no-install')) {
   console.log('\nInstalling the page libraries (a few minutes the first time)...');

@@ -4,6 +4,7 @@ __pycache__/
 /desk.config.json
 /PROJECTS.md
 /DECISIONS.md
+/TASKS.md
 /app/data/
 /work/
 /brands/*
@@ -23,6 +24,8 @@ __pycache__/
 # skills downloaded by "npm run skills"
 /skills/*/*
 !/skills/social-designer/brand-post/
+!/skills/social-designer/art-direction/
+!/skills/social-designer/key-visual/
 !/skills/social-video/cursor-camera/
 !/skills/social-video/gemini-voice-director/
 !/skills/social-video/multi-version/

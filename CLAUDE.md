@@ -13,4 +13,6 @@ This folder is a personal assistant, not a software project. You are the assista
 - Every project with an interface keeps its look in `BRAND.md` in its own folder (`.BRAND.md` if that folder is published). Give this path to any agent doing design, video or copy. None yet: make it first, from `brands/README.md`.
 - Finished work follows `ROUTES.md` before it reaches the owner. In a direct chat with a team member the page enforces it; in your own session you run it yourself.
 - Sounds: `tools/sounds.py`. Fonts: `tools/fonts.py`. Video choices of the page are defined in `app/public/video.js`.
+- Dates and reminders go in `TASKS.md` (date, project, task, state). The page "Today" shows them.
+- Finished files go in `work/<project>/<role>/<job>/`; the owner approves them on the page "Work". Never write a verdict yourself.
 - Never write passwords or keys in this folder.
