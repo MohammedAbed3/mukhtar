@@ -70,6 +70,7 @@ export function createPages({ $, el, api, portrait, nameOf, toast, when, base, o
   const STATES = { new: [T('بستنى رأيك'), ''], ok: [T('معتمد'), 'go'], fix: [T('بدو تعديل'), 'hold'] }, KINDS = { video: T('فيديو'), image: T('صورة'), audio: T('صوت'), text: T('نص'), page: T('صفحة'), doc: T('ملف') };
   const url = w => '/file?p=' + encodeURIComponent(w.file) + '&v=' + w.at;
   let works = null, pick = { state: 'all', project: '', kind: '' }, limit = 24, viewed = null;
+  try { const p = JSON.parse(sessionStorage.getItem('works-pick')); if (p) { limit = Number(p.limit) || 24; for (const k of Object.keys(pick)) if (typeof p[k] === 'string') pick[k] = p[k]; } } catch {}
   async function loadWorks() {
     if (!works) $('wgrid').replaceChildren(...[1, 2, 3].map(() => el('div', { className: 'ghost' })));
     try { works = (await api('/api/works')).works; drawWorks(); } catch (e) { $('wgrid').replaceChildren(nothing(T`ما قدرت أقرأ الشغل: ${e.message}`)); }
@@ -82,6 +83,8 @@ export function createPages({ $, el, api, portrait, nameOf, toast, when, base, o
   }
   const drawWorks = () => keep($('wgrid').parentElement, paintWorks);
   function paintWorks() {
+    if (pick.project && pick.project !== '*' && !works.some(w => w.project === pick.project)) pick.project = '';
+    try { sessionStorage.setItem('works-pick', JSON.stringify({ ...pick, limit })); } catch {}
     const own = works.filter(w => pick.project === '*' ? w.sample : !w.sample && (!pick.project || w.project === pick.project)).filter(w => !pick.kind || w.kind === pick.kind), n = { all: own.length, new: 0, ok: 0, fix: 0 }; for (const w of own) n[w.state]++;
     $('wfilters').replaceChildren(...[['all', T('الكل')], ...Object.entries(STATES).map(([k, s]) => [k, s[0]])].map(([k, t]) => { const b = el('button', { type: 'button', onclick: () => { pick.state = k; limit = 24; drawWorks(); } }, t, el('span', { textContent: n[k] })); b.setAttribute('aria-pressed', k === pick.state); return b; }));
     const projects = [...new Set(works.filter(w => !w.sample).map(w => w.project))], sel = (label, key, opts) => { const s = el('select', { ariaLabel: label, onchange: e => { pick[key] = e.target.value; limit = 24; drawWorks(); } }, ...opts.map(([v, t]) => new Option(t, v))); s.value = pick[key]; return s; };

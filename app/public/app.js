@@ -254,7 +254,12 @@ $('helpBtn').onclick = () => $('help').showModal(); $('helpClose').onclick = () 
 
 const fail = e => { $('error').hidden = !e; $('error').textContent = e ? e.message : ''; };
 async function state() { Object.assign(S, await api('/api/state')); if ($('who').options.length < 2) $('who').replaceChildren(new Option(T('المختار'), ''), ...S.team.map(a => new Option(nameOf(a.id), a.id))); renderLead(); renderSessions(); renderManager(); renderTeam(); renderBar(); if (!S.chat.msgs.length && S.chat.status === 'idle') renderLog(); }
-function tab(t) { for (const s of ['today', 'chat', 'projects', 'works', 'team', 'usage']) $(s).hidden = s !== t; document.querySelectorAll('nav button').forEach(b => b.dataset.tab === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); if (t === 'projects') state().then(() => loadProjects()); pages.show(t); t === 'team' ? showOffice() : office?.stop(); }
+// A refresh stays where the owner was: the page, its filters (pages.js) and how far down.
+const TABS = ['today', 'chat', 'projects', 'works', 'team', 'usage'], keep = (k, v) => { try { if (v === undefined) return JSON.parse(sessionStorage.getItem(k)); sessionStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
+addEventListener('pagehide', () => { const t = TABS.find(s => !$(s).hidden); if (t) keep('place', { tab: t, top: $(t).scrollTop }); });
+function comeBack({ tab: t, top }) { tab(t); if (!top) return; const box = $(t), until = Date.now() + 6000; let stop = false; for (const e of ['wheel', 'pointerdown', 'keydown']) addEventListener(e, () => { stop = true; }, { once: true });
+  (function go() { if (stop || box.hidden) return; box.scrollTop = top; if (Math.abs(box.scrollTop - top) > 2 && Date.now() < until) setTimeout(go, 150); })(); }
+function tab(t) { for (const s of TABS) $(s).hidden = s !== t; document.querySelectorAll('nav button').forEach(b => b.dataset.tab === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); if (t === 'projects') state().then(() => loadProjects()); pages.show(t); t === 'team' ? showOffice() : office?.stop(); }
 let opening = 0;
 async function open(id) { const n = ++opening; tab('chat'); fail(); try { const c = await api('/api/chat?id=' + id); if (n !== opening) return; S.chat = c; history.replaceState(null, '', '#' + id); renderChat(); } catch (e) { fail(new Error(T`ما قدرت أفتح المحادثة: ${e.message}`)); } }
 function fresh(agent = null) { opening++; S.chat = empty(agent); history.replaceState(null, '', '/'); tab('chat'); fail(); renderChat(); $('text').focus(); }
@@ -312,4 +317,4 @@ const menuKey = attach($('text'), $('mentions'), mentionable);
 $('atBtn').onclick = () => insert($('text'), '@'); $('hashBtn').onclick = () => insert($('text'), '#');
 $('text').onkeydown = e => { if (menuKey(e)) return; if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); say($('text').value); } };
 renderChat(); listen();
-state().then(() => { const id = location.hash.slice(1); if (/^[0-9a-f-]{36}$/.test(id)) open(id); else pages.firstVisit(); }).catch(fail);
+state().then(() => { const id = location.hash.slice(1), was = keep('place'), back = was && was.tab !== 'chat' && TABS.includes(was.tab); if (/^[0-9a-f-]{36}$/.test(id)) open(id); else if (!back) pages.firstVisit(); else tab('chat'); if (back) comeBack(was); }).catch(fail);
