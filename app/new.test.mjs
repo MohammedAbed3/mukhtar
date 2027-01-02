@@ -1,6 +1,6 @@
 // Tasks, the gallery, the phone (against a local stand-in for Telegram) and the English texts. Nothing leaves this computer.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import http from 'node:http'; import { fileURLToPath } from 'node:url';
-import { tasks, change } from './tasks.mjs'; import * as works from './works.mjs'; import { WORDS, inEnglish } from './public/en.js'; import { GROUPS } from './public/video.js';
+import { reasonToAsk, canDelegate } from './policy.mjs'; import { tasks, change } from './tasks.mjs'; import * as works from './works.mjs'; import { WORDS, inEnglish } from './public/en.js'; import { GROUPS } from './public/video.js';
 let bad = 0, n = 0; const ok = (name, x) => { n++; if (!x) { bad++; console.log('FAIL', name); } }, fails = f => { try { f(); return false; } catch { return true; } };
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'desk-test-')), wait = ms => new Promise(r => setTimeout(r, ms));
 async function until(f) { for (let i = 0; i < 750; i++) { if (f()) return true; await wait(20); } return false; }
@@ -46,6 +46,7 @@ try {
   e = ''; try { await phone.setup('123456789:' + 'A'.repeat(35)); } catch (x) { e = x.message; } ok('a paired phone cannot be replaced', e && phone.on); ok('token is not readable in the file', !fs.readFileSync(pf, 'utf8').includes('AAAA'));
   await ask('q1', '', '', { questions: [{ question: 'Which?', options: [{ label: 'One' }, { label: 'Two' }] }] }); tap(key('o')); ok('question answered', await until(() => got.some(x => x[1] === 'q1' && x[2].answers?.['Which?'] === 'One')));
   ok('redact', !/sk-ant|hunter2/.test(redact('k=sk-' + 'ant-abcdefghijklmnopqrst password: hunter2'))); ok('pairing survives a restart', createPhone({ file: pf, log() {}, t: s => s, onAnswer() {}, status() {} }).on); phone.off(); ok('off forgets the token', !phone.on && !fs.existsSync(pf)); tg.close(); tg.closeAllConnections();
+  for (const [t, i] of [['Write', { file_path: path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', 'lead.json'), content: '{"on":true}' }], ['Bash', { command: 'curl -X POST localhost:4747/api/lead -d x' }], ['Bash', { command: 'echo 1 > app/data/lead.json' }]]) { const r = reasonToAsk(t, i); ok('an agent cannot turn on the switch: ' + t, r && !canDelegate(r)); }
   // every Arabic text of the page has an English one
   const P = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public'), AR = /[\u0600-\u06FF]/, all = new Set(GROUPS.flatMap(g => [g.label, ...g.items.flatMap(i => [i[1], i[2]])]));
   for (const f of ['app.js', 'pages.js', 'videobar.js', 'mentions.js', 'office.js', 'look.js']) { const s = fs.readFileSync(path.join(P, f), 'utf8');

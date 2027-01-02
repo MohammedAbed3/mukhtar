@@ -36,6 +36,9 @@ Buttons 12px radius, 1px line, at least 42px high. Shadow `0 1px 2px #1b215014, 
 ## Layout
 Side menu 288px on the start side, content beside it. The embroidery band runs down the outer edge of the side menu.
 
+## Components
+Switch: 38x22px pill, 16px knob, white 25% off, gold with a cloth knob on, .15s ease-out.
+
 ## Logo, motif, images
 - Motif: a Palestinian cross-stitch (tatreez) band, `app/public/band.svg`.
 - Logo file: not defined. The team are drawn faces (`app/public/look.js`) and 3D figures in an office (`app/public/office.js`).

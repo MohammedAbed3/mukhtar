@@ -99,11 +99,14 @@ function renderBar() {
 }
 // Characters that hide or turn around text are shown by their code.
 const plainly = s => s.replace(/[^\P{C}\n\t\r]|[\u2028\u2029\u2800\u3164\u115F\u1160\uFFA0]/gu, c => `‹U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}›`);
-const judging = id => { const b = document.querySelector(`.ask[data-id="${id}"]`); if (b && !b.querySelector('.judge')) b.prepend(el('p', { className: 'judge', textContent: T('ما رديت، فالمختار بقيّمها هلقيت. بتقدر تجاوب قبله.') })); };
+const leftToYou = (id, why) => { const b = document.querySelector(`.ask[data-id="${id}"]`); if (!b) return; b.querySelector('.judge')?.remove(); b.prepend(el('p', { className: 'judge', dir: 'auto', textContent: T`المختار تركها إلك: ${why}` })); };
+function renderLead() { const b = $('lead'); b.setAttribute('aria-checked', String(!!S.lead)); $('leadHint').textContent = S.lead ? T('بقرر فوراً. النشر والدفع والحذف إلك.') : T('بيستناك 10 دقايق قبل ما يقرر.'); }
+$('lead').onclick = async () => { const on = !S.lead; try { await api('/api/lead', { on }); S.lead = on; renderLead(); toast(on ? T('المختار صار يقرر عنك. كل قرار بتلاقيه بصفحة المشاريع.') : T('رجعت القرارات تستناك.')); } catch (e) { toast(e.message); } };
+const judging = id => { const b = document.querySelector(`.ask[data-id="${id}"]`); if (b && !b.querySelector('.judge')) b.prepend(el('p', { className: 'judge', textContent: S.lead ? T('المختار بقرر فيها هلقيت. بتقدر تجاوب قبله.') : T('ما رديت، فالمختار بقيّمها هلقيت. بتقدر تجاوب قبله.') })); };
 function renderAsks() {
   $('asks').replaceChildren(...S.chat.asks.map(a => {
     const answer = async b => { box.querySelectorAll('button').forEach(x => x.disabled = true); try { await api('/api/answer', { chat: S.chat.id, id: a.id, ...b }); } catch (e) { fail(e); } };
-    const box = el('div', { className: 'ask' }); box.dataset.id = a.id; if (a.judging) queueMicrotask(() => judging(a.id));
+    const box = el('div', { className: 'ask' }); box.dataset.id = a.id; if (a.judging) queueMicrotask(() => judging(a.id)); else if (a.left) queueMicrotask(() => leftToYou(a.id, a.left));
     if (a.questions) {
       box.append(el('h3', { textContent: T('بدي رأيك') }));
       a.questions.forEach((q, i) => { const f = el('fieldset', {}, el('legend', { dir: 'auto', textContent: q.question }));
@@ -250,7 +253,7 @@ $('projects').addEventListener('scroll', () => { hideTip(); $('projects').classL
 $('helpBtn').onclick = () => $('help').showModal(); $('helpClose').onclick = () => $('help').close(); $('help').onclick = e => { if (e.target === $('help')) $('help').close(); };
 
 const fail = e => { $('error').hidden = !e; $('error').textContent = e ? e.message : ''; };
-async function state() { Object.assign(S, await api('/api/state')); if ($('who').options.length < 2) $('who').replaceChildren(new Option(T('المختار'), ''), ...S.team.map(a => new Option(nameOf(a.id), a.id))); renderSessions(); renderManager(); renderTeam(); renderBar(); if (!S.chat.msgs.length && S.chat.status === 'idle') renderLog(); }
+async function state() { Object.assign(S, await api('/api/state')); if ($('who').options.length < 2) $('who').replaceChildren(new Option(T('المختار'), ''), ...S.team.map(a => new Option(nameOf(a.id), a.id))); renderLead(); renderSessions(); renderManager(); renderTeam(); renderBar(); if (!S.chat.msgs.length && S.chat.status === 'idle') renderLog(); }
 function tab(t) { for (const s of ['today', 'chat', 'projects', 'works', 'team', 'usage']) $(s).hidden = s !== t; document.querySelectorAll('nav button').forEach(b => b.dataset.tab === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); if (t === 'projects') state().then(() => loadProjects()); pages.show(t); t === 'team' ? showOffice() : office?.stop(); }
 let opening = 0;
 async function open(id) { const n = ++opening; tab('chat'); fail(); try { const c = await api('/api/chat?id=' + id); if (n !== opening) return; S.chat = c; history.replaceState(null, '', '#' + id); renderChat(); } catch (e) { fail(new Error(T`ما قدرت أفتح المحادثة: ${e.message}`)); } }
@@ -283,9 +286,11 @@ function listen() {
     if (e.type === 'agents') { e.agents.length ? S.running.set(e.chat, e.agents) : S.running.delete(e.chat); renderTeam(); if (mine) { c.agents = e.agents; renderBar(); } return; }
     if (['status', 'ask', 'answered'].includes(e.type)) { state(); pages.changed(e.type); }
     if (e.type === 'ask' && document.hidden) document.title = T('بستنى موافقتك');
+    if (e.type === 'lead') { S.lead = e.on; return renderLead(); }
     if (e.type === 'manager') return void state();
     if (!mine) return;
     if (e.type === 'route') { c.route = e.steps; return renderRoute(); }
+    if (e.type === 'left') { const a = c.asks.find(a => a.id === e.id); if (a) Object.assign(a, { judging: false, left: e.why }); return leftToYou(e.id, e.why); }
     if (e.type === 'judging') { const a = c.asks.find(a => a.id === e.id); if (a) a.judging = true; return judging(e.id); }
     const stick = nearEnd();
     if (e.type === 'delta') { c.live += e.text; c.status = 'busy'; if (!frame) frame = requestAnimationFrame(() => { frame = 0; const s = nearEnd(); renderLive(); if (s) toEnd(); }); return; }

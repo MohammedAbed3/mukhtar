@@ -230,6 +230,10 @@ const setStatus = (c, status, error) => { c.status = status; send({ type: 'statu
 // Ordinary work runs by itself (policy.mjs). The rest waits this long for the owner. Then the assistant decides what it may
 // (manager.mjs); what is the owner's alone stays undone and the agent goes on without it.
 const WAIT_MS = Number(process.env.DESK_WAIT_MS) || 10 * 60 * 1000;
+// The owner's switch "Mukhtar decides": what the assistant may decide goes to it at once instead of after the wait.
+const LEAD = path.join(DATA, 'lead.json');
+let lead = false; try { lead = JSON.parse(fs.readFileSync(LEAD, 'utf8')).on === true; } catch {}
+function setLead(on) { lead = on === true; fs.writeFileSync(LEAD, JSON.stringify({ on: lead, at: new Date().toISOString() })); if (lead) for (const c of chats.values()) for (const a of [...c.asks.values()]) a.decide(); send({ type: 'lead', on: lead }); return { lead }; }
 function detailOf(name, i) {
   if (i.command) return i.command;
   if (name === 'Write') return `${i.file_path}\n\n${i.content}`;
@@ -250,18 +254,19 @@ function canUseTool(c) {
         detail: name === 'AskUserQuestion' ? '' : detailOf(name, input).slice(0, 6000),
         note: name === 'Bash' || name === 'PowerShell' ? short(input.description) : '',
         questions: name === 'AskUserQuestion' ? input.questions : null };
-      c.asks.set(id, { pub, answer: a => {
+      c.asks.set(id, { pub, decide: () => { if (canDelegate(why) && !pub.judging && !pub.left) { clearTimeout(timer); decide(true); } }, answer: a => {
         if (!a.allow) return finish({ behavior: 'deny', message: a.message ? `${OWNER} declined: ${a.message}` : `${OWNER} declined this action. Do not retry it; ask what they prefer.` });
         finish({ behavior: 'allow', updatedInput: pub.questions ? { ...input, answers: a.answers || {} } : input, ...(a.always ? { updatedPermissions: session } : {}) });
       } });
       const away = () => finish({ behavior: 'deny', message: name === 'AskUserQuestion'
         ? `${OWNER} is away. If the question is about detail, choose the sensible default and list it in your final message; if it is the owner's decision, leave that part and list it.`
         : `${OWNER} is away and has not approved this. Do not do it and do not look for another way to do it. Finish everything that does not depend on it, then list it in your final message as waiting for approval.` });
-      const timer = setTimeout(async () => {
-        if (!canDelegate(why)) return away();
+      const toPhone = () => phone.ask(c.id, meta[c.id]?.title || '', pub, name === 'AskUserQuestion' ? '' : name);
+      const decide = async now => {
+        if (!canDelegate(why) || pub.left) return away();
         pub.judging = true; send({ type: 'judging', chat: c.id, id });
         let v; try {
-          v = await judge({ desk: DESK, file: path.join(DATA, 'manager.json'), env: ENV, exe: claudeExe(), signal: o.signal, still: () => c.asks.has(id), request: () => ({
+          v = await judge({ now, desk: DESK, file: path.join(DATA, 'manager.json'), env: ENV, exe: claudeExe(), signal: o.signal, still: () => c.asks.has(id), request: () => ({
             tool: name, whyItNeedsApproval: why, detail: pub.questions || pub.detail, agentNote: pub.note, fromTeamAgent: pub.fromAgent, chatWith: c.agent || 'assistant',
             ownerSaid: c.msgs.filter(m => m.role === 'user').slice(-3).map(m => short(m.parts.map(x => x.text).join(' '), 1500)),
             agentLastText: short(c.msgs.at(-1)?.role === 'assistant' ? c.msgs.at(-1).parts.filter(x => x.t === 'text').at(-1)?.text : '', 1200),
@@ -274,11 +279,13 @@ function canUseTool(c) {
         send({ type: 'manager' });
         if (v?.verdict === 'approve') return finish({ behavior: 'allow', updatedInput: pub.questions ? { ...input, answers } : input });
         if (v?.verdict === 'deny') return finish({ behavior: 'deny', message: `${OWNER} is away; the assistant declined this: ${v.why} Do not do it another way. Continue with the rest and mention it at the end.` });
-        away();
-      }, phone.on && !canDelegate(why) ? Math.max(WAIT_MS, 30 * 60 * 1000) : WAIT_MS); // with the phone paired an answer may still come
+        if (!now) return away();
+        pub.judging = false; pub.left = v?.why || 'ما قدرت أقيّمها، فتركتها إلك.'; send({ type: 'left', chat: c.id, id, why: pub.left }); toPhone(); timer = setTimeout(away, WAIT_MS); // the owner may be right here: the card stays open
+      };
+      let timer = setTimeout(decide, phone.on && !canDelegate(why) ? Math.max(WAIT_MS, 30 * 60 * 1000) : WAIT_MS); // with the phone paired an answer may still come
       o.signal.addEventListener('abort', () => finish({ behavior: 'deny', message: 'Stopped.' }));
       send({ type: 'ask', chat: c.id, ask: pub });
-      phone.ask(c.id, meta[c.id]?.title || '', pub, name === 'AskUserQuestion' ? '' : name);
+      if (lead && canDelegate(why)) c.asks.get(id).decide(); else toPhone();
     });
   };
 }
@@ -465,6 +472,7 @@ const POST = {
   '/api/say': say,
   '/api/stop': async ({ chat }) => { const c = need(chat); c.stopped = true; for (const a of [...c.asks.values()]) a.answer({ allow: false }); await c.q?.interrupt(); return {}; },
   '/api/answer': async b => { const a = need(b.chat).asks.get(b.id); if (!a) throw new Error('already answered'); a.answer(b); return {}; },
+  '/api/lead': async b => setLead(b.on),
   '/api/task': async b => ({ tasks: changeTask(TASKS, b) }),
   '/api/work': async b => ({ chat: works.judge(WORK, shown, b) }),
   '/api/work/fix': async ({ file, note, ui }) => { // his notes go back to whoever made the file, in the same chat when it is known
@@ -503,7 +511,7 @@ const server = http.createServer(async (req, res) => {
       return f ? works.sendFile(req, res, f) : json(404, { error: 'not found' });
     }
     if (url.pathname === '/api/names') return json(200, { names: projectNames() });
-    if (url.pathname === '/api/state') return json(200, { owner: CONFIG.owner ? OWNER : '', ideas: Array.isArray(CONFIG.ideas) ? CONFIG.ideas.map(String).slice(0, 3) : [], team: team(), names: projectNames(), decisions: parseDecisions(), manager: managerDecisions(path.join(DATA, 'manager.json')).slice(-15), sessions: await sessions() });
+    if (url.pathname === '/api/state') return json(200, { lead, owner: CONFIG.owner ? OWNER : '', ideas: Array.isArray(CONFIG.ideas) ? CONFIG.ideas.map(String).slice(0, 3) : [], team: team(), names: projectNames(), decisions: parseDecisions(), manager: managerDecisions(path.join(DATA, 'manager.json')).slice(-15), sessions: await sessions() });
     if (url.pathname === '/api/projects') return json(200, { projects: await liveProjects(url.searchParams.has('fresh')) });
     if (url.pathname === '/api/chat') {
       const id = url.searchParams.get('id') || '';

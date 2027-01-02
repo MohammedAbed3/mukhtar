@@ -32,6 +32,7 @@ You write what you want in plain words. The assistant, Mukhtar, does it, or give
 | **On your phone** | Optional. Approve or reject from Telegram, through your own bot. |
 | **Usage** | What each project and agent used of your Claude plan, and how close you are to its limits. |
 | **When you are away** | After 10 minutes the assistant may decide small things, such as a library install, and logs why. It never decides what the rules mark as publishing, sending, paying or deleting. |
+| **Mukhtar decides** | A switch in the side menu: questions, installs and new commands go to the assistant at once instead of waiting for you. What the rules mark as publishing, sending, paying, deleting or secrets still waits for you. |
 | **Review route** | A video passes legal, then the reviewer, then oversight. You choose full, quick or none. |
 | **Video tools** | Platform, language, length, voice, music and effects as buttons. To pick a music track by name, put your files in `library/sounds/raw/music/` (or fetch CC0 packs: `python tools/oga.py library/sounds/raw/music <slug>`), then run `python tools/sounds.py index`. |
 | **One look per project** | Each project keeps a `BRAND.md` with its colours, fonts and shape. Designers read it first, and the desk checks it against your style files every time you call the project. |
