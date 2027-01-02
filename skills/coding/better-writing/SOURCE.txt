@@ -1,0 +1,4 @@
+https://github.com/jakubkrehel/skills
+path: skills/better-writing
+commit: 46f3c57bdbdf8667df2722cd2ae8a2ea6fde9df6
+installed: 2026-12-30

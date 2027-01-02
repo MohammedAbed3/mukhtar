@@ -64,7 +64,7 @@ Open **http://localhost:4747**. Setup asks for your name, the language to answer
 **Optional extras**
 
 ```bash
-npm run skills                  # 55 skills for the team, from their own repositories
+npm run skills                  # the one skill whose licence does not allow a copy here (Remotion)
 python tools/sfxkit.py          # 320 free advertising sounds (CC0, about 70 MB)
 python tools/sounds.py index    # measure them, so the video agent can choose
 ```
@@ -117,7 +117,8 @@ browser (localhost:4747) -> app/server.mjs -> Claude Agent SDK -> your Claude Co
 | `desk.config.json` | Your name, languages and port |
 | `PROJECTS.md`, `DECISIONS.md`, `TASKS.md` | Your projects, decisions and dates. The page reads these tables, so keep their shape. |
 | `.claude/agents/` | One file per team member |
-| `skills/` | What each member knows. `sources.json` lists the downloadable ones. |
+| `skills/` | What each member knows, by role. `skills/coding/` holds skills for programming: copy the ones you want to `~/.claude/skills/`. |
+| `library/` | The books and references behind the skills, each with its licence in `SOURCES.md`. |
 | `ROUTES.md` | Who checks what |
 | `brands/README.md` | How to write a `BRAND.md` |
 | `work/` | Finished work: `work/<project>/<role>/` |
@@ -134,7 +135,7 @@ browser (localhost:4747) -> app/server.mjs -> Claude Agent SDK -> your Claude Co
 - The approval rules are a list of checks, **not a sandbox**. The agents run with your user account. Keep backups, and read an approval card before you accept it. The rules stop an agent from calling this page's own address or reading the phone token in the usual ways; a program written to get around them still could.
 - On the phone, requests about secrets or the desk's own settings cannot be approved, and neither can a request too long to show in full. Publishing, sending, paying and deleting need a second tap.
 - A file is copied to `app/data/backup/` before the page's agents change it with the edit tools.
-- Skills are text that agents follow. Those from `npm run skills` come from other people, at fixed commits: read them before you rely on them.
+- Skills are text that agents follow. Every folder with a `SOURCE.txt` was written by other people and keeps its own `LICENSE`: read a skill before you rely on it.
 - Found a security problem? Please use **Security > Report a vulnerability** on GitHub, not a public issue.
 
 ## Privacy

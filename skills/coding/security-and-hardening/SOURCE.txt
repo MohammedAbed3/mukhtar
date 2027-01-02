@@ -1,0 +1,4 @@
+https://github.com/addyosmani/agent-skills
+path: skills/security-and-hardening
+commit: abeb209c43eb9fff62ab078d48c16d8d11d6257c
+installed: 2026-12-30

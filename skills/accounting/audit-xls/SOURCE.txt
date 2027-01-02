@@ -1,0 +1,2 @@
+https://github.com/anthropics/financial-services/tree/18162e3e891f/plugins/vertical-plugins/financial-analysis/skills/audit-xls
+This copy may hold small changes made for this desk (house rules; publishing and paying steps removed).

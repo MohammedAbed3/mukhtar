@@ -9,7 +9,12 @@ __pycache__/
 /work/
 /brands/*
 !/brands/README.md
-/library/
+/library/*
+!/library/README.md
+!/library/marketing/
+!/library/social-designer/
+!/library/social-video/
+!/library/ux-designer/
 /tools/fonts/
 /tools/ffmpeg/
 /tools/browser/
@@ -21,15 +26,7 @@ __pycache__/
 /.mcp.json
 /CLAUDE.local.md
 *.bak
-# skills downloaded by "npm run skills"
-/skills/*/*
-!/skills/social-designer/brand-post/
-!/skills/social-designer/art-direction/
-!/skills/social-designer/key-visual/
-!/skills/social-video/cursor-camera/
-!/skills/social-video/gemini-voice-director/
-!/skills/social-video/multi-version/
-!/skills/social-video/sound-design/
-/.claude/skills/*
-!/.claude/skills/manager-decisions/
+# its licence does not allow a copy here: "npm run skills" downloads it
+/skills/social-video/remotion-best-practices/
+/skills/coding/.trash/
 *.stackdump

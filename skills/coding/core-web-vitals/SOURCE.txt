@@ -1,0 +1,4 @@
+https://github.com/addyosmani/web-quality-skills
+path: skills/core-web-vitals
+commit: afa8da942115f2961fdbfa80807ea0b232ff6c00
+installed: 2026-12-30

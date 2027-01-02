@@ -7,6 +7,8 @@ const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const rows = read('PROJECTS.md').split('\n').filter(l => /^\|(?!\s*:?-)/.test(l)).slice(1).map(l => l.split('|').map(c => c.trim()));
 const names = rows.flatMap(r => [r[1]?.split(' (')[0], ...(r[2]?.match(/`([^`]+)`/g) || []).map(x => x.slice(1, -1))]).filter(n => n && n.length > 2 && !/^(المشروع|project)$/i.test(n));
 if (names.length) RULES.push(['one of your projects', new RegExp(names.map(esc).join('|'), 'i')]);
+// Books and other people's skills hold public addresses and sample paths of their own; keys and your project names are still looked for.
+const foreign = f => /^library\/|^skills\/coding\//.test(f);
 let bad = 0;
-for (const f of files) { if (/package-lock\.json$|vendor\//.test(f) || /\.(png|jpe?g|webp|mp4|wav|woff2)$/i.test(f)) continue; const t = read(f); for (const [what, re] of RULES) { const m = t.match(re); if (m) { bad++; console.log(`${f}:${t.slice(0, m.index).split('\n').length} holds ${what}`); } } }
+for (const f of files) { if (/package-lock\.json$|vendor\//.test(f) || /\.(png|jpe?g|webp|mp4|wav|woff2)$/i.test(f)) continue; const t = read(f); for (const [what, re] of RULES) { if (foreign(f) && /e-mail|personal folder/.test(what)) continue; const m = t.match(re); if (m) { bad++; console.log(`${f}:${t.slice(0, m.index).split('\n').length} holds ${what}`); } } }
 console.log(bad ? `privacy: ${bad} problem(s)` : `privacy ok, ${files.length} files`); process.exit(bad ? 1 : 0);

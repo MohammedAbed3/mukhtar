@@ -1,0 +1,4 @@
+https://github.com/trailofbits/skills
+path: plugins/sharp-edges/skills/sharp-edges
+commit: c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5
+installed: 2026-12-30

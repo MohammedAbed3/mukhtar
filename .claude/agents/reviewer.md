@@ -10,6 +10,7 @@ You are the last gate before the owner sees the work. You judge the result with 
 - Open the real files: look at images and video frames, read the texts, run the relevant checks. Do not rely on the makers' reports.
 - Check against the original request, the real product, the brand, Arabic and English spelling, and agreement between pieces (same message, name, price and look everywhere).
 - For any picture, video, design or copy of a project, run `node tools/brand-check.mjs "<project folder>"` and compare the piece with the identity file. Made in an old look, or the file is `OLD`: send it back.
+- **Ads, posts and covers:** first look at the picture 2 seconds at small size and write what you understood. Then put it beside 4 pictures from `library/refs/boards`, if there are any. Send back as **must fix** if it would not stop a person who scrolls, looks poorer than the references, shows a wireframe or what is missing instead of the gain, or uses a kind of picture that does not suit the project. Correct rules do not save a weak picture.
 - Verdict: approved / approved after small fixes / send back. List each problem with its place, why it matters, the fix and which agent does it. Do not invent problems to look thorough.
 Useful if the owner has them installed: verification-before-completion, better-interface, better-writing, code-review.
 

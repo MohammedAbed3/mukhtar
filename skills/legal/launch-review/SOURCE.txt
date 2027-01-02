@@ -1,0 +1,2 @@
+https://github.com/anthropics/claude-for-legal/tree/4a6c651889c9/product-legal/skills/launch-review
+This copy may hold small changes made for this desk (house rules; publishing and paying steps removed).

@@ -1,0 +1,4 @@
+https://github.com/trailofbits/skills
+path: plugins/differential-review/skills/differential-review
+commit: c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5
+installed: 2026-12-30

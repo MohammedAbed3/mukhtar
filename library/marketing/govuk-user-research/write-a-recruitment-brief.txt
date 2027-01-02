@@ -1,0 +1,64 @@
+
+ Write a recruitment brief - Service Manual - GOV.UK
+Cookies on GOV.UK
+We use some essential cookies to make this website work.
+We’d like to set additional cookies to understand how you use GOV.UK, remember your settings and improve government services.
+We also use cookies set by other sites to help us deliver content from their services.
+You have accepted additional cookies. You can change your cookie settings at any time.
+You have rejected additional cookies. You can change your cookie settings at any time.
+ Accept additional cookies
+ Reject additional cookies
+ View cookies
+ Hide cookie message
+ Skip to main content
+ User research
+ Write a recruitment brief
+ From:
+ User research community
+ Give feedback about this page
+A recruitment brief is a set of instructions sent to an agency for recruiting user research participants.
+They will use this to write a ‘screener’, a script for recruiting participants.
+What to put in your brief
+You should always send the agency a written brief, even if they’re happy to take instructions over the phone. This will provide a record in case there are problems with the recruitment.
+In your brief, you should cover:
+research dates, including times and length of each session
+research location - this will often be a research lab, but there may be times when you’ll need to visit participants at their home or work
+the number of participants you want to recruit
+a description of the types of people you want to recruit (often referred to by agencies as ‘recruitment criteria’)
+incentives (you should ask the agency to handle incentives)
+Make it clear that you welcome disabled people and people with limited digital skills. This is important because:
+recruiters often exclude these groups by default
+including disabled people is part of meeting government accessibility requirements
+Reviewing the screener
+The agency will send you a screener based on the criteria you sent them. Always check this matches your needs because it’s not unusual for them to miss points you’ve included in your brief.
+They can also add standard agency questions, which may exclude participants you’d like to recruit.
+Related guides
+You may also find the following guides useful:
+Find research participants
+Plan a round of user research
+Making your service accessible: an introduction
+Updates to this page
+ Published:
+ 15 March 2016
+ Last updated:
+ 31 March 2016
+ Show all updates
+ 5 January 2016
+Guidance first published
+Is this page useful?
+ Maybe
+ Yes this page is useful
+ No this page is not useful
+ Thank you for your feedback
+ Report a problem with this page
+Help us improve GOV.UK
+Do not include personal or financial information like your National Insurance number or credit card details.
+ This field is for robots only. Please leave blank
+ What were you doing?
+ What went wrong?
+ Send
+ Cancel
+Help us improve GOV.UK
+ To help us improve GOV.UK, we’d like to know more about your visit today.
+ Please fill in this survey (opens in a new tab and requires JavaScript).
+ Cancel

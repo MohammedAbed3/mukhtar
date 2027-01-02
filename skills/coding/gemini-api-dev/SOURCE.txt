@@ -1,0 +1,4 @@
+https://github.com/google-gemini/gemini-skills
+path: skills/gemini-api-dev
+commit: f4f25e3c8b55af599231b0a00f97dfd56d031cb2
+installed: 2026-12-30

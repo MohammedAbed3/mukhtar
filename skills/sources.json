@@ -53,5 +53,7 @@
  {"role": "assistant", "name": "doc-coauthoring", "repo": "anthropics/skills", "commit": "719bc4d77075", "path": "skills/doc-coauthoring"},
  {"role": "assistant", "name": "internal-comms", "repo": "anthropics/skills", "commit": "719bc4d77075", "path": "skills/internal-comms"},
  {"role": "marketing", "name": "offers", "repo": "coreyhaines31/marketingskills", "commit": "47035bbd89c1", "path": "skills/offers"},
- {"role": "ux-designer", "name": "ux-research", "repo": "cuellarfr/design-skills", "commit": "027388174f1c", "path": "skills/ux-research"}
+ {"role": "ux-designer", "name": "ux-research", "repo": "cuellarfr/design-skills", "commit": "027388174f1c", "path": "skills/ux-research"},
+ {"role": "social-designer", "name": "copy-post-style", "repo": "posts-design/skills", "commit": "3c610fdb858f2ba2ae40d510d529ee565cb22b83", "path": "copy-post-style"},
+ {"role": "social-designer", "name": "social-media-ad-design", "repo": "Devilkil/social-media-ad-design-skill", "commit": "2c20f5ba3998e0ad6403065583decced7e2b71b5", "path": "skills/social-media-ad-design"}
 ]
